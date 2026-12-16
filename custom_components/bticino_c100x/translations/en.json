@@ -1,0 +1,77 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sign in to BTicino Door Entry",
+        "description": "Use the e-mail address and password you use in the official Door Entry app.",
+        "data": {"username": "E-mail", "password": "Password"}
+      },
+      "home": {
+        "title": "Pick your installation",
+        "description": "This account has more than one installation. Choose the one with the Classe 100X.",
+        "data": {"home_id": "Installation"}
+      },
+      "locks": {
+        "title": "Door releases",
+        "description": "Tick the door releases that are still wired to the door entry system. Each one becomes a button.",
+        "data": {"lock_ids": "Door releases"}
+      },
+      "turn": {
+        "title": "Remote viewing relay (optional)",
+        "description": "A Cloudflare TURN key lets the live video reach phones on mobile data or behind CGNAT. Leave both fields empty to skip; you can add it later in the options.",
+        "data": {
+          "cloudflare_turn_key_id": "Cloudflare TURN key ID",
+          "cloudflare_turn_api_token": "Cloudflare TURN API token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Password needed",
+        "description": "The Door Entry account no longer accepts the saved password. Type the current one.",
+        "data": {"password": "Password"}
+      }
+    },
+    "error": {
+      "cannot_connect": "The BTicino cloud could not be reached or answered unexpectedly. This does not necessarily mean the password is wrong: the Home Assistant log shows the reason code.",
+      "invalid_auth": "E-mail or password was refused.",
+      "select_lock": "Pick at least one door release.",
+      "incomplete_turn": "Fill in both TURN fields, or leave both empty.",
+      "installation_data_invalid": "The installation data could not be read (HTTP {http_status}, reason {reason_code}, body {body_kind}). Try again or choose another installation.",
+      "unsupported_installation": "This installation has no gateway or no visible door release, so it cannot be used."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "cannot_connect": "The BTicino cloud could not be reached.",
+      "installation_data_invalid": "The installation data could not be read (HTTP {http_status}, reason {reason_code}, body {body_kind}).",
+      "no_homes": "No installation was found on this account.",
+      "reauth_successful": "The new password works. Thanks!",
+      "unsupported_installation": "This installation has no gateway or no visible door release."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "BTicino C100X options",
+        "description": "Leave the token field empty to keep the token already saved. Empty both TURN fields to turn the relay off.",
+        "data": {
+          "lock_ids": "Door releases",
+          "audio_gain_db": "Door audio gain (dB)",
+          "cloudflare_turn_key_id": "Cloudflare TURN key ID",
+          "cloudflare_turn_api_token": "Cloudflare TURN API token"
+        }
+      }
+    },
+    "error": {
+      "select_lock": "Pick at least one door release.",
+      "incomplete_turn": "Fill in both TURN fields, or leave both empty."
+    },
+    "abort": {
+      "cannot_connect": "The installation could not be read from the BTicino cloud."
+    }
+  },
+  "issues": {
+    "sip_rejected": {
+      "title": "BTicino door entry refused the SIP login",
+      "description": "The cloud proxy rejected this Home Assistant client even after a new certificate was issued. Remove and re-add the integration, or check the account in the Door Entry app."
+    }
+  }
+}
