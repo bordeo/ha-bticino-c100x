@@ -36,7 +36,7 @@ from .media_runtime import MediaRuntime, MediaRuntimeError, safe_error_code_for_
 from .media_session import MediaSession
 from .models import SipAccount
 from .sip import SipClient, SipError, SipRegistrationTimeout
-from .topology import visible_external_units, visible_lock_modules
+from .topology import visible_external_units, visible_lock_modules, visible_staircase_modules
 from .uplink import MicrophoneUplink
 
 _LOGGER = logging.getLogger(__name__)
@@ -119,6 +119,10 @@ class C100XManager:
             # Saved selection may be stale after topology changes; fall back safely.
             self.lock_ids = visible_locks
         self.camera_ids = [str(module["id"]) for module in visible_external_units(modules)]
+        self.staircase_relays = {
+            str(module["id"]): str(module.get("name") or "").strip() or "Staircase"
+            for module in visible_staircase_modules(modules)
+        }
         if not self.lock_ids:
             raise SipError("No official-app-visible door release was found")
         account = await self._prepare_account_and_certificate()
@@ -160,6 +164,18 @@ class C100XManager:
             # session and retry that same press exactly once — never invent one.
             await self._async_wait_until_registered()
             await self._async_release_once(lock_id, gateway_id)
+
+    async def async_pulse_staircase(self, relay_id: str) -> None:
+        """Pulse a staircase relay exactly once.
+
+        Never retried: the relay may drive a gate, where a second pulse can stop
+        or reverse a movement that is already under way.
+        """
+        if relay_id not in self.staircase_relays:
+            raise SipError("Staircase relay is not visible in the official topology")
+        if not self._sip or not self.registered:
+            raise SipError("Staircase relay is unavailable while SIP is disconnected")
+        await self._sip.pulse_staircase(relay_id, self.entry.data[CONF_GATEWAY_ID])
 
     async def _async_release_once(self, lock_id: str, gateway_id: str) -> None:
         if not self._sip or not self.registered:

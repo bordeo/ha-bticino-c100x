@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Staircase relay button:** Expose app-visible `light` / `Staircase` modules (the star key) as a button named as in Door Entry. Some installations wire this relay to a driveway gate. It is pulsed with `light.setStatus` over the existing SIP session and is never retried automatically, because a second pulse can stop or reverse a moving gate.
+
 ## 0.3.9 — 2026-11-20
 
 - **Second-call video/mic stuck on “changing”:** Open MediaPlayer as soon as SIP media starts (`prime`) so it can catch the first H.264 IDR from the UDP loopback relay. If no frame arrives before the WebRTC answer, reopen the player once to resync. Avoids the card’s 10 s `watchStream` timeout after a missed keyframe with no PLI/FIR.

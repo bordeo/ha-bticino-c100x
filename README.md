@@ -23,6 +23,7 @@ protocol and behaviour, with media/doorbell/card fixes described in
 - **Doorbell** event entity (`device_class: doorbell`) for the Doorbell trigger
   and HomeKit linked doorbell, with 5 s ring debounce
 - **Door release** button for the electric strike
+- **Staircase relay** button (the star key), also used by some installers for a gate
 - SIP registration diagnostics, monitoring session state, certificate expiry
 
 ## Install (HACS)
@@ -115,6 +116,7 @@ stream and the card microphone uplink use relay candidates.
 | Button | Start monitoring | Begins a view session |
 | Button | End session | Ends the shared session |
 | Button | Release door | Pulses the electric strike |
+| Button | Name set in Door Entry | Pulses the staircase relay (star key); only if visible in the app |
 | Event | Doorbell | `ring` — Doorbell trigger / HomeKit |
 | Binary sensor | Ringing | Active during the debounce window |
 | Binary sensor | Monitoring session | `session_state` attribute |

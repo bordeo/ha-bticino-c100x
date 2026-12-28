@@ -15,11 +15,14 @@ async def async_setup_entry(entry_hass, entry: C100XConfigEntry, async_add_entit
         selected_unique_ids.update(
             {f"{entry.entry_id}-{camera_id}-start", f"{entry.entry_id}-{camera_id}-end"}
         )
+    relays = entry.runtime_data.manager.staircase_relays
+    selected_unique_ids.update({f"{entry.entry_id}-{relay_id}-staircase" for relay_id in relays})
     registry = er.async_get(entry_hass)
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         if entity.domain == "lock" or (entity.domain == "button" and entity.unique_id not in selected_unique_ids):
             registry.async_remove(entity.entity_id)
     entities = [C100XReleaseButton(entry, lock_id) for lock_id in lock_ids]
+    entities.extend(C100XStaircaseButton(entry, relay_id, name) for relay_id, name in relays.items())
     for camera_id in entry.runtime_data.manager.camera_ids:
         entities.extend((C100XStartButton(entry, camera_id), C100XEndButton(entry, camera_id)))
     async_add_entities(entities)
@@ -38,6 +41,21 @@ class C100XReleaseButton(C100XEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self.manager.async_release(self._lock_id)
+
+
+class C100XStaircaseButton(C100XEntity, ButtonEntity):
+    """Pulse the star-key relay, named as in the official app."""
+
+    _attr_icon = "mdi:star"
+
+    def __init__(self, entry: C100XConfigEntry, relay_id: str, name: str) -> None:
+        super().__init__(entry)
+        self._relay_id = relay_id
+        self._attr_name = name
+        self._attr_unique_id = f"{entry.entry_id}-{relay_id}-staircase"
+
+    async def async_press(self) -> None:
+        await self.manager.async_pulse_staircase(self._relay_id)
 
 
 class C100XStartButton(C100XEntity, ButtonEntity):

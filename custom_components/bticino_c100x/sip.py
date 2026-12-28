@@ -439,6 +439,37 @@ class SipClient:
         if response.status_code != 200:
             raise SipError(f"Door release failed with SIP status {response.status_code}")
 
+    async def pulse_staircase(self, relay_id: str, gateway_id: str) -> None:
+        """Turn on a Classe 100X staircase relay (the star key) by module ID."""
+        body = json.dumps(
+            {
+                "jsonrpc": "2.0",
+                "id": str(secrets.randbelow(2**31)),
+                "method": "light.setStatus",
+                "params": [
+                    {
+                        "action": "Stairlight",
+                        "status": "on",
+                        "receiver": {"plant": {"coal": {"id": relay_id}, "module": {"id": None}}},
+                    }
+                ],
+            },
+            separators=(",", ":"),
+        ).encode()
+        gateway_domain = (
+            gateway_id
+            if gateway_id.endswith(".bs.iotleg.com")
+            else f"{gateway_id}.bs.iotleg.com"
+        )
+        try:
+            response = await self._authenticated_request("MESSAGE", f"sip:c100x@{gateway_domain}", body)
+        except TimeoutError:
+            _LOGGER.warning("BTicino staircase relay: no response")
+            raise
+        _LOGGER.info("BTicino staircase relay: %s", response.status_code)
+        if response.status_code != 200:
+            raise SipError(f"Staircase relay failed with SIP status {response.status_code}")
+
     async def start_monitoring(self, offer_sdp: str) -> bytes:
         """Start one user-initiated monitoring dialog and return its SDP answer."""
         if self._dialog is not None:

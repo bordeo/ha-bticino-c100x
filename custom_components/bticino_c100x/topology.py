@@ -61,6 +61,21 @@ def visible_lock_modules(modules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(locks, key=button_id)
 
 
+def visible_staircase_modules(modules: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return app-visible staircase relays (the star key), ordered by buttonId.
+
+    Installers also wire this relay to gates, so it is not necessarily a light.
+    """
+    relays = [
+        module
+        for module in modules
+        if str(module.get("device") or "").casefold() == "light"
+        and str(module.get("deviceType") or "").casefold() == "staircase"
+        and visible_button(module)
+    ]
+    return sorted(relays, key=button_id)
+
+
 def visible_external_units(modules: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return official-app-visible external units, ordered by buttonId."""
     units = [
