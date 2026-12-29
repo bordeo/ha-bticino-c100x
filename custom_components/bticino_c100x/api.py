@@ -198,6 +198,7 @@ class Topology:
     gateway_id: str | None
     locks: list[Module] = field(default_factory=list)
     external_units: list[Module] = field(default_factory=list)
+    staircases: list[Module] = field(default_factory=list)
 
     @property
     def usable(self) -> bool:
@@ -232,6 +233,22 @@ def _module_kind(module: dict[str, Any]) -> str:
     return ""
 
 
+def _is_staircase(module: dict[str, Any]) -> bool:
+    """True for the Door Entry star-key relay (`light` / `Staircase`).
+
+    Other homepage commands, including extra numbered camera or lock entries,
+    are not staircase modules and stay out of this list.
+    """
+    device = str(module.get("device") or "").casefold()
+    device_type = str(module.get("deviceType") or "").casefold()
+    return device == "light" and device_type == "staircase"
+
+
+def staircase_label(module: Module) -> str:
+    """Door Entry custom name, or ``Staircase`` when the catalog name is empty."""
+    return module.name.strip() or "Staircase"
+
+
 def private_address(module: dict[str, Any]) -> dict[str, Any] | None:
     """Return the decoded PrivateAddress tag, or None if absent or unparseable."""
     tags = module.get("tags")
@@ -261,15 +278,17 @@ def build_topology(modules: list[dict[str, Any]]) -> Topology:
     gateway: str | None = None
     locks: list[Module] = []
     units: list[Module] = []
+    staircases: list[Module] = []
     for module in modules:
         kind = _module_kind(module)
+        staircase = _is_staircase(module)
         module_id = module.get("id")
         if not isinstance(module_id, str) or not module_id:
             continue
         if kind == "gateway":
             gateway = gateway or module_id
             continue
-        if kind not in ("lock", "eu"):
+        if kind not in ("lock", "eu") and not staircase:
             continue
         tag = private_address(module)
         if tag is None or _as_int(tag.get("visible"), -1) not in (1, 2):
@@ -280,15 +299,21 @@ def build_topology(modules: list[dict[str, Any]]) -> Topology:
                 address = str(entry.get("value"))
         item = Module(
             module_id=module_id,
-            kind=kind,
+            kind="staircase" if staircase else kind,
             name=str(module.get("name") or ""),
             button_id=_as_int(tag.get("buttonId"), 0),
             address=address,
         )
-        (locks if kind == "lock" else units).append(item)
+        if staircase:
+            staircases.append(item)
+        else:
+            (locks if kind == "lock" else units).append(item)
     locks.sort(key=lambda m: m.button_id)
     units.sort(key=lambda m: m.button_id)
-    return Topology(gateway_id=gateway, locks=locks, external_units=units)
+    staircases.sort(key=lambda m: m.button_id)
+    return Topology(
+        gateway_id=gateway, locks=locks, external_units=units, staircases=staircases
+    )
 
 
 def plant_labels(plants: list[dict[str, Any]]) -> dict[str, str]:

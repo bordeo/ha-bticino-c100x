@@ -187,6 +187,30 @@ async def test_b9_error_fields_are_safe(client) -> None:
     assert PLANT_ID not in text and ACCESS not in text
 
 
+def test_b10_visible_staircase_modules_only() -> None:
+    mods = [
+        {"id": "gw", "device": "gateway"},
+        {"id": "lock", "device": "lock", "deviceType": "Lock", "name": "Gate",
+         "tags": _tag(2, 1)},
+        {"id": "relay", "device": "light", "deviceType": "Staircase",
+         "name": "Driveway", "tags": _tag(1, 2)},
+        {"id": "hidden", "device": "light", "deviceType": "Staircase",
+         "name": "Hidden", "tags": _tag(0, 3)},
+        {"id": "other-light", "device": "light", "deviceType": "Light",
+         "name": "Garden", "tags": _tag(1, 4)},
+        {"id": "dot-lock", "device": "lock", "deviceType": "Lock",
+         "name": "2", "tags": _tag(0, 5)},
+        {"id": "eu", "device": "eu", "deviceType": "EU", "tags": _tag(1, 6)},
+    ]
+    topo = api.build_topology(mods)
+    assert [m.module_id for m in topo.locks] == ["lock"]
+    assert [m.module_id for m in topo.staircases] == ["relay"]
+    assert topo.staircases[0].name == "Driveway"
+    assert api.staircase_label(topo.staircases[0]) == "Driveway"
+    unnamed = api.Module("x", "staircase", "  ", 1)
+    assert api.staircase_label(unnamed) == "Staircase"
+
+
 def test_b6b_catalog_fields_disagree() -> None:
     mods = [
         {"id": "gw", "device": "gateway", "deviceType": "C1X"},

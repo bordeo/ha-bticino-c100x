@@ -75,6 +75,10 @@ def _prune_entities(hass: HomeAssistant, entry: ConfigEntry, hub: C100xHub) -> N
     """Drop lock buttons no longer selected and any old ``lock`` entities."""
     registry = er.async_get(hass)
     keep = {f"{entry.entry_id}-{lock}" for lock in hub.selected_lock_ids}
+    keep.update(
+        f"{entry.entry_id}-{relay.module_id}-staircase"
+        for relay in hub.topology.staircases
+    )
     eu_prefixes = tuple(
         f"{entry.entry_id}-{m.module_id}-" for m in hub.topology.external_units
     )
