@@ -1,4 +1,4 @@
-"""Door release, start monitoring and end session buttons."""
+"""Door release, staircase relay, start monitoring and end session buttons."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .api import staircase_label
 from .entity import C100xEntity
 from .hub import C100xHub
 from .session import SessionError
@@ -29,6 +30,15 @@ async def async_setup_entry(
                                     unit.module_id))
         entities.append(EndButton(hub, f"{eid}-{unit.module_id}-end", "End session",
                                   unit.module_id))
+    for relay in hub.topology.staircases:
+        entities.append(
+            StaircaseButton(
+                hub,
+                f"{eid}-{relay.module_id}-staircase",
+                staircase_label(relay),
+                relay.module_id,
+            )
+        )
     async_add_entities(entities)
 
 
@@ -49,6 +59,19 @@ class ReleaseButton(_Button):
         except SipError as err:
             status = f" ({err.status})" if err.status else ""
             raise HomeAssistantError(f"Door release failed{status}") from None
+
+
+class StaircaseButton(_Button):
+    """Pulse the Door Entry star-key relay, named as in the official app."""
+
+    _attr_icon = "mdi:star-outline"
+
+    async def async_press(self) -> None:
+        try:
+            await self.hub.pulse_staircase(self._target)
+        except SipError as err:
+            status = f" ({err.status})" if err.status else ""
+            raise HomeAssistantError(f"Staircase relay failed{status}") from None
 
 
 class StartButton(_Button):

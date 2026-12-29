@@ -1,17 +1,22 @@
 # BTicino Classe 100X for Home Assistant
 
-Custom integration (version 0.4.0) for the BTicino Classe 100X video door entry
+Custom integration (version 0.4.1) for the BTicino Classe 100X video door entry
 unit. It signs in to your BTicino/Legrand account and registers with the door
 unit over SIP/TLS. It then exposes the following in Home Assistant:
 
 - a WebRTC **camera** with live video and door audio;
 - a **ring event** and a device trigger for automations;
 - one **door release button** per selected lock;
+- a **staircase relay** button (the star key) when Door Entry shows that command;
 - **Start / End monitoring** buttons;
 - a session **binary sensor** and diagnostic sensors;
 - a Lovelace card (`custom:bticino-c100x-card`) with two-way audio.
 
 Originally based on alpichlabs/ha-bticino-c100x; this version is a clean-room reimplementation.
+
+Staircase relay button, based on #11 by @fran33git. The button uses the name set
+for that command in Door Entry, or `Staircase` when no name is available. Other
+homepage commands are not exposed.
 
 ## Installation
 

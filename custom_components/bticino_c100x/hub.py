@@ -174,8 +174,10 @@ class C100xHub:
                 f"cloud API failed ({err.reason}, status {err.status})"
             ) from err
         _LOGGER.info(
-            "Topology: %s lock(s), %s external unit(s)",
-            len(self.topology.locks), len(self.topology.external_units),
+            "Topology: %s lock(s), %s external unit(s), %s staircase relay(s)",
+            len(self.topology.locks),
+            len(self.topology.external_units),
+            len(self.topology.staircases),
         )
         self.sip = SipClient(
             account,
@@ -281,6 +283,14 @@ class C100xHub:
         if self.sip is None:
             raise SipError("not registered")
         await self.sip.open_door(lock_id)
+
+    async def pulse_staircase(self, relay_id: str) -> None:
+        """Pulse a visible staircase relay once. Never retried."""
+        if relay_id not in {module.module_id for module in self.topology.staircases}:
+            raise SipError("staircase relay is not visible")
+        if self.sip is None:
+            raise SipError("not registered")
+        await self.sip.pulse_staircase(relay_id)
 
     # ----------------------------------------------------------- unload --
     async def async_shutdown(self) -> None:

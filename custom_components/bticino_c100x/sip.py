@@ -661,6 +661,51 @@ class SipClient:
             await self._send_release(lock_id)
         _LOGGER.info("Door release accepted by the proxy")
 
+    async def _send_staircase(self, relay_id: str) -> None:
+        payload = {
+            "jsonrpc": "2.0",
+            "id": str(secrets.randbelow(2**31)),
+            "method": "light.setStatus",
+            "params": [
+                {
+                    "action": "Stairlight",
+                    "status": "on",
+                    "receiver": {
+                        "plant": {"coal": {"id": relay_id}, "module": {"id": None}}
+                    },
+                }
+            ],
+        }
+        body = json.dumps(payload, separators=(",", ":")).encode()
+        resp, _ = await self._out_of_dialog(
+            "MESSAGE",
+            self.door_uri,
+            to=f"<{self.door_uri}>",
+            call_id=random_hex(12),
+            from_tag=random_hex(6),
+            cseq=1,
+            extra=[
+                ("Contact", self._contact()),
+                ("Route", self._proxy_route()),
+                ("Content-Type", "text/plain"),
+            ],
+            body=body,
+            timeout=self.t.message_timeout,
+        )
+        if not 200 <= resp.status < 300:
+            raise SipError("staircase relay rejected", resp.status)
+
+    async def pulse_staircase(self, relay_id: str) -> None:
+        """Pulse a staircase relay exactly once. Never retried.
+
+        The relay may drive a gate, where a second pulse can stop or reverse a
+        movement that is already under way.
+        """
+        if not self.registered:
+            raise SipNotRegistered()
+        await self._send_staircase(relay_id)
+        _LOGGER.info("Staircase relay accepted by the proxy")
+
     # ------------------------------------------------------ incoming requests
     def _response(self, req: SipMessage, status: int, reason: str, add_tag: bool) -> bytes:
         headers = [("Via", v) for v in req.get_all("via")]
